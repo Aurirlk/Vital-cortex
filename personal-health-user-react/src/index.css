@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #f6fafd;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+}
+
+.aurora-canvas {
+  background-color: #f6fafd;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(56, 189, 248, 0.14) 0px, transparent 42%),
+    radial-gradient(at 92% 6%, rgba(6, 182, 212, 0.11) 0px, transparent 38%),
+    radial-gradient(at 52% 96%, rgba(16, 185, 129, 0.07) 0px, transparent 44%);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.clinical-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 10px 30px -14px rgba(2, 132, 199, 0.10),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-shimmer-cyan {
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(6, 182, 212, 0.14) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  background-size: 200% 100%;
+}
+
+.voice-shimmer-red {
+  background-image: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(244, 63, 94, 0.14) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  background-size: 200% 100%;
+}

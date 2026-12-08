@@ -1,11 +1,13 @@
 # VitalCortex — AI-Native 个人健康智能体平台
 
 > 从 0 到 1 落地的 AI 应用工程实践：Multi-Agent 健康问诊 × 双路 RAG 检索 × 多模态交互 × 企业级安全加固。
+>
+> **2026-12-08 前端迁移**：main 的前端已切换为 `personal-health-user-react/`（TypeScript + React 19 + Vue 岛）；旧 Vue 前端封存于 `origin/JS` 分支。历史文档中的旧前端命令仅作追溯，详见 [`docs/前端技术栈迁移说明.md`](docs/前端技术栈迁移说明.md)。
 > 让健康数据会说话。**本平台是健康信息与分诊辅助工具，不提供诊断，也不保证 AI 判断正确**——能力边界见下一节。
 
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen) ![Java](https://img.shields.io/badge/Java-17-orange) ![Vue](https://img.shields.io/badge/Vue-3-42b883) ![Docker](https://img.shields.io/badge/Docker-compose-2496ed) ![License](https://img.shields.io/badge/License-MIT-blue)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen) ![Java](https://img.shields.io/badge/Java-17-orange) ![React](https://img.shields.io/badge/React-19-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6) ![Vue islands](https://img.shields.io/badge/Vue%20islands-3.5-42b883) ![Docker](https://img.shields.io/badge/Docker-compose-2496ed) ![License](https://img.shields.io/badge/License-MIT-blue)
 
-基于 **Spring Boot 3.5 + Java 17 + Vue 3** 构建的 AI 健康平台：AI 智能问诊、**受控 NL2SQL 数据智能体**（自然语言查自己的数据 → 出报告）、知识库双路 RAG 检索、健康数据追踪、体检报告解读、预约挂号、健康商城与社区。支持 12 个国内 AI 厂商，通过 ReAct Agent 实现工具增强推理。**当前实测基线见「当前基线与最近里程碑」，能力边界见上一节。**
+基于 **Spring Boot 3.5 + Java 17 + TypeScript/React 19**（内嵌 Vue 3 / Element Plus 岛）构建的 AI 健康平台：AI 智能问诊、**受控 NL2SQL 数据智能体**（自然语言查自己的数据 → 出报告）、知识库双路 RAG 检索、健康数据追踪、体检报告解读、预约挂号、健康商城与社区。支持 12 个国内 AI 厂商，通过 ReAct Agent 实现工具增强推理。**当前实测基线见「当前基线与最近里程碑」，能力边界见上一节。**
 
 ## 先读这一段：产品定位与能力边界
 
@@ -56,7 +58,7 @@
 
 | 组件 | 说明 | 默认端口 |
 |---|---|---|
-| 前端 | Vue 3 + Vite（开发）/ Nginx 静态托管（生产） | 21091（dev）/ 80（Nginx） |
+| 前端 | TypeScript + React 19 + Vite（开发）/ Nginx 静态托管（生产），Vue 3 + Element Plus 岛 | 5173（dev）/ 80（Nginx） |
 | 后端 | Spring Boot 3.5.16 + Java 17（context-path `/api/personal-health/v1.0`） | 21090 |
 | MySQL | 业务主库（**2026-11-14 `information_schema` 实测 47 表 / 567 字段 / 201 字符列**，与部署链终态一致） | 3306 |
 | Redis | 缓存 + 会话版本号（登录/锁定/改密即失效） | 6379 |
@@ -123,7 +125,7 @@
 
 | 层级  | 技术                                            |
 | --- | --------------------------------------------- |
-| 前端  | Vue 3 + Element Plus + ECharts + Vue Router   |
+| 前端  | TypeScript + React 19 + Vite + Tailwind + Vue 3/Element Plus 岛 + ECharts |
 | 后端  | **Spring Boot 3.5.16 + Java 17** + MyBatis + MySQL 8 + Redis + SQLite（CRM 对话历史） |
 | AI  | 12 个国内厂商（DeepSeek、通义千问、Kimi、GLM 等）+ 本地 vLLM 微调模型（可选，训练集与参数见 `ai_model/`，完整权重发布 Hugging Face + 魔搭（`Aulink/HealthPulse-Qwen2.5-7B`））。**口径**：12 家是「OpenAI 协议配置级兼容」（改 `ai.chat.api-url/model/key` 即可）；`LLMProviderFactory` 只有 `deepseek` 与 `local-vllm` 两个 Provider 实现，填其他 provider 名会**静默回退 deepseek**（`LLMProviderFactory:58`） |
 | 向量库 | 本地向量库（余弦相似度，规划迁移 pgvector HNSW）+ **bge-m3 嵌入（硅基流动）** + MySQL LIKE，**RRF 混合检索** |
@@ -639,8 +641,8 @@ mvn spring-boot:run
 ### 4. 启动前端
 
 ```bash
-cd personal-heath-view
-npm install
+cd personal-health-user-react
+npm ci
 npm run dev
 ```
 
@@ -688,7 +690,7 @@ export JWT_SECRET=... CRM_API_KEY=... DB_PASS=...
 java -jar target/*.jar
 
 # 前端
-cd personal-heath-view
+cd personal-health-user-react
 npm ci && npm run build   # 产物在 dist/，交给 Nginx 托管
 ```
 
@@ -697,7 +699,7 @@ npm ci && npm run build   # 产物在 dist/，交给 Nginx 托管
 - **镜像/进程以非 root 运行**（后端镜像已内置 appuser）
 - **数据卷持久化**：`backend_data`（上传文件）、`mysql_data`、`redis_data`、`grafana_data` / `loki_data`（监控数据）
 - **备份清单**：MySQL 全库（`mysqldump`，或用 Navicat 生成 `.nbak`）+ 上传文件卷；自动备份脚本 `deploy/backup/backup.sh`（每日 03:07 cron，MySQL dump + `backend_data` 卷打包 + 7 天清理）；恢复与全新部署脚本见 [`Data/README.md`](Data/README.md)
-- **前端端口**：生产由 Nginx 托管（80），开发环境 Vite 跑在 **21091**，反向代理需把 `/api` 转发到后端 21090、WebSocket `/ws` 转发到前端
+- **前端端口**：生产由 Nginx 托管（80），开发环境 Vite 跑在 **5173**，反向代理需把 `/api` 与 WebSocket `/api/personal-health/v1.0/ws/` 转发到后端 21090
 
 ### 4. 监控、告警与日志采集（随 compose 默认启用）
 
@@ -721,7 +723,7 @@ npm ci && npm run build   # 产物在 dist/，交给 Nginx 托管
 #   当前规模：1085 个单测用例 / 118 类 + 4 个集成用例，全量通过（2026-11-14 实测 mvn -o -B verify）
 
 # 前端：静态自检（模板标签栈式配平 + <script> 交 node --check）
-python personal-heath-view/selfcheck.py
+cd personal-health-user-react && npm run typecheck && npm test
 ```
 
 ---
@@ -987,7 +989,7 @@ python personal-heath-view/selfcheck.py
 
 ```
 VitalCortex/
-├── personal-heath-view/        # Vue 3 + Element Plus
+├── personal-health-user-react/ # TypeScript + React 19 + Vite（Vue 3 / Element Plus 岛）
 │   └── src/views/                    # 页面（AI分析/助手/健康数据/药品等）
 │
 ├── personal-health-api/        # Spring Boot 3.5.16 + Java 17
@@ -1055,7 +1057,7 @@ VitalCortex/
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        前端 (Vue 3)                         │
+│                  前端 (TS / React + Vue 岛)                  │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐                 │
 │  │ 用户端   │  │ 管理端   │  │ 医生端   │                 │
 │  └──────────┘  └──────────┘  └──────────┘                 │
@@ -1103,7 +1105,7 @@ VitalCortex/
 - 后端门禁：`mvn -o -B verify` = **BUILD SUCCESS**，1085 单测 / 118 类 + 4 个 `*IT` 全绿（0 失败 / 0 错误 / 0 跳过）。
 - 源文件：后端 **487 个 Java 文件**，前端 **79 个 `.vue` + 19 个 `.js`**（`find` 实测）。
 - 本机实库：`information_schema` 实测 **47 表 / 567 字段 / 201 字符列**，与部署链终态一致。
-- 前端 build / lint / `selfcheck.py` **以 CI 结论为准**（本地 `node_modules` 不完整，本地跑不通不代表代码有问题）。
+- 前端 `npm run typecheck` / `npm test` / `npm run build` 已在本地实测通过，CI 同步执行这三项；旧 `selfcheck.py` 随 Vue 前端封存至 `JS` 分支，不再适用。
 
 ---
 

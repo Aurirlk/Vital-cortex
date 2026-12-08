@@ -16,10 +16,10 @@ personal-health-api/target/
 personal-health-api/.mvn/
 personal-health-api/*.log
 
-# 前端
-personal-heath-view/node_modules/
-personal-heath-view/dist/
-personal-heath-view/*.log
+# 前端（TS/React）
+personal-health-user-react/node_modules/
+personal-health-user-react/dist/
+personal-health-user-react/*.log
 
 # 环境文件
 .env

@@ -1,0 +1,61 @@
+/* ============================================================================
+ * 骨架遗留类补齐
+ *
+ * 背景：TS 骨架的页面大量使用 `clinical-card`（31 处）、`shadow-soft`、
+ * `glass-panel`、`aurora-canvas`、`tabular-nums`，但原工程里**从未定义**
+ * 这些类（Tailwind 配置里也没有 shadow-soft）。结果是页面上所有卡片
+ * 都没有边框和阴影，看起来"没做完"。
+ *
+ * 这里按 docs/03-视觉与布局规范 §2 一次性补全，作为全站卡片的唯一定义点。
+ * 注意：不能写在 @layer components 内（会被 Tailwind 裁剪），必须是普通 CSS。
+ * ==========================================================================*/
+
+/* ---------- 标准卡片：白底 + 细描边 + 两级阴影 ---------- */
+.clinical-card {
+  background: var(--ph-surface);
+  border: 1px solid var(--ph-border);
+  border-radius: var(--ph-radius-lg);
+  box-shadow: var(--ph-shadow-2);
+}
+
+/* 可点击卡片：hover 时轻微上浮 + 描边提亮 */
+a.clinical-card,
+button.clinical-card,
+.clinical-card.is-interactive {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+a.clinical-card:hover,
+button.clinical-card:hover,
+.clinical-card.is-interactive:hover {
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow: var(--ph-shadow-3);
+}
+
+/* ---------- Tailwind 里未定义的 shadow-soft ---------- */
+.shadow-soft {
+  box-shadow: var(--ph-shadow-2);
+}
+
+/* ---------- 玻璃拟态顶栏 ---------- */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+/* ---------- 弥散极光底纹 ---------- */
+.aurora-canvas {
+  background-color: var(--ph-canvas);
+  background-image: radial-gradient(
+      at 8% 4%,
+      rgba(56, 189, 248, 0.13) 0px,
+      transparent 42%
+    ),
+    radial-gradient(at 92% 6%, rgba(6, 182, 212, 0.1) 0px, transparent 36%),
+    radial-gradient(at 52% 96%, rgba(16, 185, 129, 0.06) 0px, transparent 44%);
+}
+
+/* ---------- 等宽数字 ---------- */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

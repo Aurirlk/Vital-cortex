@@ -55,6 +55,7 @@ jobs:
           retention-days: 7
 
   # ========== 前端构建 ==========
+  # 2026-12-08 技术栈迁移：main 仅保留 TS/React 工程，旧 Vue 前端已封存至 JS 分支。
   frontend-build:
     name: Frontend Build
     runs-on: ubuntu-latest
@@ -67,30 +68,28 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: personal-heath-view/package-lock.json
+          cache-dependency-path: personal-health-user-react/package-lock.json
 
       - name: Install dependencies
-        working-directory: ./personal-heath-view
+        working-directory: ./personal-health-user-react
         run: npm ci --registry=https://registry.npmmirror.com
 
-      - name: Lint
-        working-directory: ./personal-heath-view
-        # ENG-05 整改：原 continue-on-error 让 lint 永远"假通过"，已移除。
-        # 2026-11-13 修复连续 6 次 CI 失败（阶段 6~10 + 文档对齐提交）：vue-cli-service lint
-        # 未带文件参数时会默认推断 src + tests，而 tests/ 只有 .mjs（node --test 用），
-        # eslint 默认扩展名不认 .mjs → 抛 "No files matching 'tests' were found" 直接 exit 1。
-        # 现由 package.json 的 lint 脚本显式指定 src（与本地门禁 G3 `npx eslint src` 对齐）。
-        # 阈值 30000 为渐进收敛口径，实测 warning 数当次以 CI 输出为准，后续收紧。
-        run: npm run lint -- --fix --max-warnings 30000
+      - name: Typecheck
+        working-directory: ./personal-health-user-react
+        run: npm run typecheck
+
+      - name: Unit & Contract Tests
+        working-directory: ./personal-health-user-react
+        # e2e.smoke 默认 skip；需真实后端联调时由 E2E=1 显式开启。
+        run: npm test
 
       - name: Build
-        working-directory: ./personal-heath-view
+        working-directory: ./personal-health-user-react
         run: npm run build
 
       - name: Audit dependencies (CVE scan, official registry)
-        working-directory: ./personal-heath-view
-        # ENG-02/阶段10 整改：补「无 CVE 扫描、无漏洞台账」缺口。
-        # ⚠️ npmmirror 镜像源不实现 audit 端点（返回 404 NOT_IMPLEMENTED），故显式走官方源。
+        working-directory: ./personal-health-user-react
+        # npmmirror 镜像源不实现 audit 端点（返回 404 NOT_IMPLEMENTED），故显式走官方源。
         # 仅对生产依赖做 high 及以上漏洞扫描；命中则令流水线失败（fail-closed）。
         run: npm audit --registry=https://registry.npmjs.org --omit=dev --audit-level=high
 
@@ -98,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
-          path: personal-heath-view/dist/
+          path: personal-health-user-react/dist/
           retention-days: 7
 
   # ========== Docker 构建 ==========
@@ -124,7 +123,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: frontend-dist
-          path: personal-heath-view/dist/
+          path: personal-health-user-react/dist/
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -156,8 +155,8 @@ jobs:
       - name: Build and push frontend image
         uses: docker/build-push-action@v5
         with:
-          context: ./personal-heath-view
-          file: ./personal-heath-view/Dockerfile
+          context: ./personal-health-user-react
+          file: ./personal-health-user-react/Dockerfile
           push: true
           tags: ${{ env.REGISTRY }}/${{ steps.image.outputs.name }}/frontend:latest
           cache-from: type=gha

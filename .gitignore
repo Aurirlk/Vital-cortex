@@ -103,5 +103,12 @@ __pycache__/
 *.pyc
 
 # ---- 2026-10-07 补充 ----
-# 前端静态自检的临时提取目录（personal-heath-view/selfcheck.py 运行时生成）
+# 前端静态自检的临时提取目录（旧 Vue 前端，已封存至 JS 分支）
 personal-heath-view/.selfcheck/
+
+# ---- 2026-12-08 技术栈迁移 ----
+# 旧 Vue 前端已封存至 origin/JS 分支。工作区保留磁盘副本仅供对照，
+# main 不再跟踪；如需彻底清理可自行删除该目录。
+personal-heath-view/
+# WorkBuddy 任务注册表（工具运行时数据，不属于项目源码）
+.box-agent/

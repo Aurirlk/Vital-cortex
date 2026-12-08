@@ -1,0 +1,12 @@
+# 构建上下文 = personal-health-user-react，防止宿主机依赖覆盖镜像内 npm ci 结果
+node_modules
+dist
+
+*.log
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+
+.env
+.env.*

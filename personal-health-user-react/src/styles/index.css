@@ -1,0 +1,268 @@
+@import "./tokens.css";
+@import "./legacy-classes.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    /* 页面切换时补偿滚动条宽度，避免布局横向跳动 */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--ph-canvas);
+    color: var(--ph-text-primary);
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  /* 规范：所有数值一律等宽，避免跳动 */
+  .num,
+  [data-num] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ph-brand-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* 统一滚动条，避免各区块粗细不一 */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.14);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 23, 42, 0.24);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+
+/* ===== 组件类：必须放在 @layer 之外 =====
+ * Tailwind 在 @layer components 内只保留它认识的声明，
+ * 纯原生 CSS 会被裁剪掉（实测 ph-card__header / ph-tag 全部丢失，
+ * 导致卡片头部 display:flex 失效、标签掉行）。
+ * 因此这里用普通 CSS，不包 layer。
+ */
+
+/* 页面容器：全站唯一宽度来源 */
+.ph-container {
+  width: 100%;
+  max-width: var(--ph-container);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 640px) {
+  .ph-container {
+    padding-inline: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .ph-container {
+    padding-inline: 32px;
+  }
+}
+
+/* 三段式卡片（对应规范 2.1） */
+.ph-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--ph-surface);
+  border: 1px solid var(--ph-border);
+  border-radius: var(--ph-radius-lg);
+  box-shadow: var(--ph-shadow-1);
+  overflow: hidden;
+}
+.ph-card--raised {
+  box-shadow: var(--ph-shadow-2);
+}
+.ph-card--float {
+  box-shadow: var(--ph-shadow-3);
+}
+.ph-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ph-border);
+}
+.ph-card__body {
+  flex: 1 1 auto;
+  padding: 20px;
+}
+.ph-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--ph-border);
+  background: var(--ph-surface-muted);
+}
+
+/* 语义标签 */
+.ph-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--ph-radius-full);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ph-tag--success {
+  color: var(--ph-success);
+  background: var(--ph-success-bg);
+}
+.ph-tag--warning {
+  color: var(--ph-warning);
+  background: var(--ph-warning-bg);
+}
+.ph-tag--danger {
+  color: var(--ph-danger);
+  background: var(--ph-danger-bg);
+}
+.ph-tag--neutral {
+  color: var(--ph-neutral);
+  background: var(--ph-neutral-bg);
+}
+.ph-tag--brand {
+  color: var(--ph-brand-600);
+  background: var(--ph-brand-50);
+}
+
+
+
+@layer utilities {
+  /* 弥散极光底纹：首页与登录页使用 */
+  .ph-aurora {
+    background-color: var(--ph-canvas);
+    background-image: radial-gradient(
+        at 8% 4%,
+        rgba(56, 189, 248, 0.13) 0px,
+        transparent 42%
+      ),
+      radial-gradient(at 92% 6%, rgba(6, 182, 212, 0.1) 0px, transparent 36%),
+      radial-gradient(at 52% 96%, rgba(16, 185, 129, 0.06) 0px, transparent 44%);
+  }
+
+  /* 玻璃拟态顶栏 */
+  .ph-glass {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+  }
+
+  /* 语音导读流光 */
+  .ph-shimmer-cyan {
+    background-image: linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(6, 182, 212, 0.14) 48%,
+      rgba(255, 255, 255, 0) 76%
+    );
+    background-size: 200% 100%;
+  }
+  .ph-shimmer-red {
+    background-image: linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(244, 63, 94, 0.14) 48%,
+      rgba(255, 255, 255, 0) 76%
+    );
+    background-size: 200% 100%;
+  }
+
+  @keyframes ph-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  .ph-animate-shimmer {
+    animation: ph-shimmer 2.2s linear infinite;
+  }
+
+  @keyframes ph-pulse-ring {
+    0% {
+      transform: scale(0.95);
+      opacity: 0.7;
+    }
+    70% {
+      transform: scale(1.12);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1.12);
+      opacity: 0;
+    }
+  }
+  .ph-animate-pulse-ring {
+    animation: ph-pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  }
+
+  /* 骨架屏 */
+  @keyframes ph-skeleton {
+    0% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0 50%;
+    }
+  }
+  .ph-skeleton {
+    background: linear-gradient(
+      90deg,
+      #eef2f7 25%,
+      #f6f9fc 37%,
+      #eef2f7 63%
+    );
+    background-size: 400% 100%;
+    animation: ph-skeleton 1.4s ease infinite;
+    border-radius: var(--ph-radius-md);
+  }
+
+  /* 尊重系统降低动效偏好 */
+  @media (prefers-reduced-motion: reduce) {
+    .ph-animate-shimmer,
+    .ph-animate-pulse-ring,
+    .ph-skeleton {
+      animation: none;
+    }
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

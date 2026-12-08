@@ -147,10 +147,10 @@ services:
       redis:
         condition: service_healthy
 
-  # 前端服务
+  # 前端服务（2026-12-08 起为 TS/React 工程，旧 Vue 前端封存于 JS 分支）
   frontend:
     build:
-      context: ./personal-heath-view
+      context: ./personal-health-user-react
       dockerfile: Dockerfile
     container_name: zhikangyun-frontend
     restart: unless-stopped

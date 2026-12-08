@@ -1,3 +1,5 @@
+> **⚠️ 迁移提示（2026-12-08）**：本文记录的是旧 Vue 前端（`personal-heath-view/`，现已封存至 `origin/JS` 分支）时期的事实与命令，**不代表当前 main 的前端状态**。当前前端为 `personal-health-user-react/`（TypeScript + React + Vue 岛），权威说明见 [`docs/前端技术栈迁移说明.md`](前端技术栈迁移说明.md)。历史内容原样保留以备追溯。
+
 # CI / 部署配置说明
 
 > 最后更新：2026-11-09（阶段 10）。本文聚焦 `GitHub Actions` 流水线、secrets 机制、依赖安全门禁，以及本仓库的部署前必配项。
