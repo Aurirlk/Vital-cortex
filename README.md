@@ -1,5 +1,7 @@
 # VitalCortex — AI-Native 个人健康智能体平台
 
+新用户端的功能入口与本地验证进度见[文档阅读指南](docs/文档索引与阅读指南.md)。本轮代码已补齐，真实后端业务流程待联调。
+
 > 从 0 到 1 落地的 AI 应用工程实践：Multi-Agent 健康问诊 × 双路 RAG 检索 × 多模态交互 × 企业级安全加固。
 >
 > **2026-12-08 前端迁移**：main 的前端已切换为 `personal-health-user-react/`（TypeScript + React 19 + Vue 岛）；旧 Vue 前端封存于 `origin/JS` 分支。历史文档中的旧前端命令仅作追溯，详见 [`docs/前端技术栈迁移说明.md`](docs/前端技术栈迁移说明.md)。

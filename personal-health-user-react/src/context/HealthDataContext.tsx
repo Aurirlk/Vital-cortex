@@ -1,7 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type {
-  AnalyticsRange,
-  AnalyticsRangeSnapshot,
   FollowupTask,
   LabReport,
   ProcedurePreset,
@@ -55,11 +53,10 @@ export interface HealthDataContextValue {
   presets: DataState<ProcedurePreset[]>;
   tasks: DataState<FollowupTask[]>;
   reports: DataState<LabReport[]>;
-  analytics: DataState<Record<AnalyticsRange, AnalyticsRangeSnapshot> | null>;
   pendingCount: number;
   patientName: string;
   checkin: (taskId: string, note: string) => Promise<void>;
-  refresh: (slice: "me" | "vitals" | "presets" | "tasks" | "reports" | "analytics") => void;
+  refresh: (slice: "me" | "vitals" | "presets" | "tasks" | "reports") => void;
 }
 
 const EMPTY = <T,>(data: T): DataState<T> => ({ data, status: "idle" });
@@ -70,7 +67,6 @@ export const HealthDataContext = createContext<HealthDataContextValue>({
   presets: EMPTY<ProcedurePreset[]>([]),
   tasks: EMPTY<FollowupTask[]>([]),
   reports: EMPTY<LabReport[]>([]),
-  analytics: EMPTY<Record<AnalyticsRange, AnalyticsRangeSnapshot> | null>(null),
   pendingCount: 0,
   patientName: "",
   checkin: async () => {},
@@ -165,16 +161,8 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const [reports, reloadReports] = useSlice<LabReport[]>(
     () => healthApi.getReports(),
-    () => mockHealthApi.getReports(),
+    null,
     []
-  );
-
-  const [analytics, reloadAnalytics] = useSlice<
-    Record<AnalyticsRange, AnalyticsRangeSnapshot> | null
-  >(
-    () => healthApi.getAnalytics(),
-    () => mockHealthApi.getAnalytics(),
-    null
   );
 
   const checkin = useCallback(
@@ -199,7 +187,6 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       presets,
       tasks,
       reports,
-      analytics,
       pendingCount,
       patientName: me.data?.userName ?? "",
       checkin,
@@ -210,7 +197,6 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           presets: reloadPresets,
           tasks: reloadTasks,
           reports: reloadReports,
-          analytics: reloadAnalytics,
         } as const;
         (map[slice] ?? (() => {}))();
       },
@@ -221,7 +207,6 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       presets,
       tasks,
       reports,
-      analytics,
       pendingCount,
       checkin,
       reloadMe,
@@ -229,7 +214,6 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       reloadPresets,
       reloadTasks,
       reloadReports,
-      reloadAnalytics,
     ]
   );
 

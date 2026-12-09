@@ -36,24 +36,24 @@
 
     <!-- ② 卡片排查 -->
     <section class="ph-card ph-card--raised">
-      <div class="ph-card__header">
-        <div>
+      <div class="ph-card__header triage-question-header">
+        <div class="min-w-0">
           <h2 class="text-base font-semibold text-slate-900">请逐项确认以下情况</h2>
           <p class="mt-0.5 text-[13px] text-slate-500">
             跟着语音走，听到哪一张就看哪一张，点一下即可。
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
           <el-button
             size="small"
             :type="voiceOn ? 'primary' : 'default'"
             :disabled="!ttsSupported"
             @click="toggleVoice"
           >
-            <el-icon class="mr-1"><component :is="voiceOn ? 'Mute' : 'Microphone'" /></el-icon>
+            <el-icon class="mr-1"><component :is="voiceOn ? Mute : Microphone" /></el-icon>
             {{ voiceOn ? "关闭语音导读" : "开启语音导读" }}
           </el-button>
-          <span class="text-xs text-slate-400 num">
+          <span class="num whitespace-nowrap text-xs text-slate-500">
             {{ answeredCount }} / {{ cards.length }}
           </span>
         </div>
@@ -137,7 +137,7 @@
     <section class="ph-card">
       <div class="ph-card__header">
         <div>
-          <h2 class="text-base font-semibold text-slate-900">还有什么想告诉医生的？</h2>
+          <h2 class="text-base font-semibold text-slate-900">还有什么需要补充？</h2>
           <p class="text-xs text-slate-500">可以不填。</p>
         </div>
       </div>
@@ -198,7 +198,7 @@
         </div>
         <div class="ph-card__footer">
           <el-button @click="resetAll">重新排查</el-button>
-          <el-button type="primary" @click="goReport">查看完整报告</el-button>
+          <el-button type="primary" @click="goReport">查看体征趋势</el-button>
         </div>
       </section>
     </transition>
@@ -220,17 +220,15 @@ import { useEmit, useHostProps } from "../shared/useHost";
 import type {
   CardAnswer,
   ProcedurePreset,
+  TriageEvaluateRequest,
   TriageEvaluateResult,
 } from "../../services/apiContract";
 
+import { evaluateLocalTriage } from "../../services/triageEngine";
+
 interface TriageHostProps {
   presets: ProcedurePreset[];
-  /** 由宿主注入的评估函数；为 null 时使用本地规则兜底 */
-  evaluate: ((args: {
-    presetId: string;
-    cards: Array<{ id: string; shortLabel: string; question: string; severityHint: string; answer: CardAnswer }>;
-    freeText: string;
-  }) => Promise<TriageEvaluateResult>) | null;
+  evaluate?: (args: TriageEvaluateRequest) => Promise<TriageEvaluateResult>;
   /** 宿主开启的语音合成；null 时退化为浏览器 SpeechSynthesis */
   speak?: ((text: string) => Promise<void> | void) | null;
 }
@@ -419,16 +417,12 @@ async function submitEvaluate() {
         answer: answers.value[c.id],
       }));
 
-    let res: TriageEvaluateResult;
-    if (hostProps.evaluate) {
-      res = await hostProps.evaluate({
-        presetId: activePreset.value.id,
-        cards: payload,
-        freeText: freeText.value,
-      });
-    } else {
-      res = localEvaluate(activePreset.value, payload, freeText.value);
-    }
+    const req: TriageEvaluateRequest = {
+      presetId: activePreset.value.id,
+      cards: payload,
+      freeText: freeText.value,
+    };
+    const res = hostProps.evaluate ? await hostProps.evaluate(req) : evaluateLocalTriage(req);
     result.value = res;
     emit({ type: "triage:result", result: res });
   } catch (err) {
@@ -436,83 +430,6 @@ async function submitEvaluate() {
   } finally {
     evaluating.value = false;
   }
-}
-
-/** 本地规则兜底：后端分诊引擎不可用时保证功能可用（见 docs/02 §7 说明） */
-function localEvaluate(
-  preset: ProcedurePreset,
-  answered: Array<{ shortLabel: string; severityHint: string; answer: CardAnswer }>,
-  free: string
-): TriageEvaluateResult {
-  const t0 = performance.now();
-  const pos: string[] = [];
-  const neg: string[] = [];
-  const gap: string[] = [];
-  let red = false;
-  let yellow = false;
-
-  for (const c of answered) {
-    if (c.answer === "yes") {
-      pos.push(`${c.shortLabel}：患者明确勾选「有」`);
-      if (c.severityHint === "red_flag") red = true;
-      else yellow = true;
-    } else if (c.answer === "no") {
-      neg.push(`${c.shortLabel}：患者明确勾选「无」`);
-    } else if (c.answer === "unmeasured") {
-      gap.push(`${c.shortLabel}（未测 / 线上无法查）`);
-    } else {
-      gap.push(`${c.shortLabel}（患者表示没注意 / 不清楚）`);
-    }
-  }
-
-  if (/黑便|柏油|呕血|胸痛|喘不上气|呼吸困难|昏厥/.test(free)) {
-    red = true;
-    pos.push(`自由补充触发高危关键词：「${free}」`);
-  } else if (/渗液|发红|隐痛|拉肚子|尿少|发烧/.test(free)) {
-    yellow = true;
-    pos.push(`自由补充阳性主诉：「${free}」`);
-  }
-
-  let riskLevel: TriageEvaluateResult["riskLevel"] = "unknown";
-  let todoPriority: TriageEvaluateResult["todoPriority"] = "soon";
-  let patientReply = "";
-  let clinicalImpression = "";
-
-  if (red) {
-    riskLevel = "red";
-    todoPriority = "urgent";
-    patientReply =
-      "您反馈的情况属于需要立刻重视的信号。请拨打 120 或由家人陪同前往急诊，途中保持安静休息。";
-    clinicalImpression = `${preset.title}（${preset.stageLabel}）触发高危红旗信号，已标记紧急告警。`;
-  } else if (yellow) {
-    riskLevel = "yellow";
-    todoPriority = "soon";
-    patientReply =
-      "已为您整理当前情况并同步医生团队，建议尽快联系团队进一步评估。请留意症状是否加重。";
-    clinicalImpression = `${preset.title}（${preset.stageLabel}）存在偏离阶段预期的阳性主诉。`;
-  } else if (pos.length === 0 && neg.length >= 2) {
-    riskLevel = "green";
-    todoPriority = "none";
-    patientReply = "您目前的恢复情况符合当前阶段预期，请继续按计划随访。";
-    clinicalImpression = `${preset.title}（${preset.stageLabel}）核心红旗已明确否认，符合预期恢复轨迹。`;
-  } else {
-    patientReply =
-      "由于部分核心体征尚未测量，建议补测体温或完成上方排查卡片，结果会更准确。";
-    clinicalImpression = `${preset.title}（${preset.stageLabel}）关键信息缺口较大，无法排除潜在风险。`;
-  }
-
-  return {
-    riskLevel,
-    todoPriority,
-    patientReply,
-    handoff: {
-      confirmedPositive: pos,
-      confirmedNegative: neg,
-      unassessedOrMissing: gap,
-      clinicalImpression,
-    },
-    latencyMs: Math.round(performance.now() - t0),
-  };
 }
 
 function resetAll() {
@@ -533,6 +450,14 @@ function goReport() {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+@media (max-width: 540px) {
+  .triage-question-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
 }
 
 .preset-group {

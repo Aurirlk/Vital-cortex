@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { DataAgentPanel } from "../pages/DataAgentPanel";
+import { control, SignedIn } from "../pages/FeatureControls";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Bot, Loader2, MessageSquarePlus, Square, Trash2, UserRound } from "lucide-react";
 import { streamChat } from "../services/sse";
@@ -36,6 +39,18 @@ interface ChatMsg {
 }
 
 export const ChatPage: React.FC = () => {
+  const [params, setParams] = useSearchParams();
+  const data = params.get("mode") === "data";
+  return <div className="space-y-4">
+    <nav aria-label="AI 对话功能" className="flex gap-2">
+      <button type="button" className={control} aria-pressed={!data} onClick={() => setParams({})}>健康助手</button>
+      <button type="button" className={control} aria-pressed={data} onClick={() => setParams({ mode: "data" })}>数据查询</button>
+    </nav>
+    {data ? <SignedIn><DataAgentPanel /></SignedIn> : <AssistantChat />}
+  </div>;
+};
+
+const AssistantChat: React.FC = () => {
   const [mode, setMode] = useState<ChatMode>("knowledge");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
@@ -78,6 +93,10 @@ export const ChatPage: React.FC = () => {
   useEffect(() => {
     void loadConversations();
   }, [loadConversations]);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+  }, []);
 
   const openConversation = async (id: number) => {
     try {

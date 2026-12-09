@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 /* ============================================================================
  * VueIsland —— React 外壳中挂载 Vue 3 + Element Plus 应用的通用桥
  *
- * 设计约束（与 docs/02-技术架构方案.md §2.1 一一对应）：
+ * 设计约束（代码组织说明见 docs/04-后端接线契约.md）：
  *  1. Vue 岛代码走 import() 懒加载，不进入首屏主 chunk；
  *  2. 每次挂载创建独立 createApp 实例，卸载时 unmount，杜绝监听器残留；
  *  3. props 通过 reactive 容器注入（不重新挂载），减少重建成本；

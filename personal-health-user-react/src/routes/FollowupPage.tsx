@@ -1,9 +1,24 @@
 import React from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AppointmentPanel } from "../pages/AppointmentPanel";
+import { action, control, SignedIn } from "../pages/FeatureControls";
 import { FollowupPage as FollowupView } from "../pages/FollowupPage";
 import { useHealthData } from "../context/HealthDataContext";
 import { healthApi } from "../services/healthApi";
 
 export const FollowupPage: React.FC = () => {
+  const [params] = useSearchParams();
+  const appointments = params.get("tab") === "appointments";
+  return <div className="space-y-4">
+    <nav className="flex gap-2" aria-label="随访计划">
+      <Link className={appointments ? control : action} aria-current={appointments ? undefined : "page"} to="/followup">随访任务</Link>
+      <Link className={appointments ? action : control} aria-current={appointments ? "page" : undefined} to="/followup?tab=appointments">复诊日程</Link>
+    </nav>
+    {appointments ? <SignedIn><AppointmentPanel /></SignedIn> : <FollowupTasks />}
+  </div>;
+};
+
+const FollowupTasks: React.FC = () => {
   const { tasks, checkin } = useHealthData();
 
   if (tasks.status === "loading") {

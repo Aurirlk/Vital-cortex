@@ -7,10 +7,14 @@ import { FollowupPage } from "./routes/FollowupPage";
 import { ReportsPage } from "./routes/ReportsPage";
 import { ChatPage } from "./routes/ChatPage";
 import { TriagePage } from "./routes/TriagePage";
-import { AnalyticsIslandPage } from "./routes/AnalyticsIslandPage";
 import { LoginPage } from "./routes/LoginPage";
 import { RegisterPage } from "./routes/RegisterPage";
 import { ProfilePage } from "./routes/ProfilePage";
+import { SignedIn } from "./pages/FeatureControls";
+import { MallPanel } from "./pages/MallPanel";
+import { QuizPanel } from "./pages/QuizPanel";
+import { NewsDetailPanel, NewsList } from "./pages/NewsPanels";
+import { MessagesPage } from "./routes/AppShellRoute";
 import type { NavTab } from "./services/apiContract";
 
 /** 一级导航 → 路由路径，供页面内跳转复用 */
@@ -47,11 +51,16 @@ export const router = createHashRouter([
     children: [
       { path: "overview", element: <OverviewPage /> },
       { path: "triage", element: <TriagePage /> },
-      { path: "analytics", element: <AnalyticsIslandPage /> },
+      { path: "analytics", lazy: async () => ({ Component: (await import("./routes/AnalyticsIslandPage")).AnalyticsIslandPage }) },
       { path: "followup", element: <FollowupPage /> },
       { path: "reports", element: <ReportsPage /> },
       { path: "chat", element: <ChatPage /> },
       { path: "profile", element: <ProfilePage /> },
+      { path: "quiz", element: <SignedIn><QuizPanel /></SignedIn> },
+      { path: "mall", element: <SignedIn><MallPanel /></SignedIn> },
+      { path: "news/:id", element: <SignedIn><NewsDetailPanel /></SignedIn> },
+      { path: "saved", element: <SignedIn><NewsList saved /></SignedIn> },
+      { path: "messages", element: <MessagesPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },

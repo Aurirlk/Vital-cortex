@@ -139,13 +139,13 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ reports, onParsePdf, p
         <header>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200/80 bg-cyan-50/80 px-3 py-1 text-xs font-medium text-cyan-800">
             <FileSearch className="h-3.5 w-3.5" />
-            化验单 / 影像摘要提纯
+            PDF 报告解析
           </span>
           <h1 className="mt-3 text-[26px] font-bold tracking-tight text-slate-900 sm:text-[30px]">
             检验报告
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
-            上传化验单或影像报告，系统会自动剔除正常项，只高亮需要关注的异常指标。
+            上传 PDF 化验单可查看提取结果，也可以下载您的健康档案。
           </p>
         </header>
 

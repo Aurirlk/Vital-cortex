@@ -16,9 +16,9 @@
 import { http, authStore, API_BASE } from "./http";
 import { streamChat } from "./sse";
 import { BUILTIN_PRESETS } from "./presets";
+import { evaluateLocalTriage } from "./triageEngine";
+import type * as Contract from "./apiContract";
 import type {
-  AnalyticsRange,
-  AnalyticsRangeSnapshot,
   FollowupCategory,
   FollowupRecord,
   FollowupStatus,
@@ -225,7 +225,74 @@ function recentRange(days: number): { startTime: string; endTime: string } {
   return { startTime: fmt(start, "00:00:00"), endTime: fmt(end, "23:59:59") };
 }
 
+function query(path: string, values: Record<string, string | number>) {
+  return `${path}?${new URLSearchParams(Object.entries(values).map(([key, value]) => [key, String(value)]))}`;
+}
+
+const agent = "/user/data-agent";
+const session = (id: string) => `${agent}/sessions/${encodeURIComponent(id)}`;
+
 export const healthApi = {
+  getDepartments: () => http.get<Contract.Department[]>("/appointment/departments"),
+  getDoctors: (departmentId: number) =>
+    http.get<Contract.Doctor[]>(query("/appointment/doctors", { departmentId })),
+  getMyAppointments: (page?: Contract.PageQuery) =>
+    http.post<Contract.AppointmentItem[]>("/appointment/query", page ?? {}),
+  getSchedules: (doctorId: number, date: string) =>
+    http.get<Contract.DoctorSchedule[]>(query("/appointment/schedules", { doctorId, date })),
+  bookAppointment: (scheduleId: number, symptomDescription: string) =>
+    http.post<void>("/appointment/book", { scheduleId, symptomDescription }),
+  cancelAppointment: (id: number) => http.post<void>(`/appointment/cancel/${id}`),
+  getExams: () => http.get<Contract.QuizExam[]>("/quiz/exam/list"),
+  getQuizRecords: () => http.get<Contract.QuizRecord[]>("/quiz/records"),
+  getExam: (id: number) => http.get<Contract.QuizExam>(`/quiz/exam/${id}`),
+  async getExamQuestions(id: number) {
+    const rows = await http.get<Array<Contract.QuizQuestionVO & { answer?: unknown; analysis?: unknown }>>(
+      `/quiz/exam/${id}/questions`,
+    );
+    return rows.map(({ id, title, questionType, options, score, answer, analysis }) => {
+      if (answer != null || analysis != null) throw new Error("试卷题目响应包含答案或解析，无法开始测评");
+      return { id, title, questionType, options, score };
+    });
+  },
+  startExam: (id: number) => http.post<Contract.QuizRecord>(`/quiz/start/${id}`),
+  submitExam: (id: number, answers: Contract.QuizAnswerInput[]) =>
+    http.post<void>(`/quiz/submit/${id}`, answers),
+  getMallCategories: () => http.get<Contract.MallCategory[]>("/mall/categories"),
+  async getMallProducts(filters: Contract.MallQuery & Contract.PageQuery) {
+    const rows = await http.post<Array<Omit<Contract.MallProduct, "price"> & { price: string | number }>>(
+      "/mall/product/query", filters,
+    );
+    return rows.map((row) => ({ ...row, price: Number(row.price) }));
+  },
+  getCart: () => http.get<Contract.CartItem[]>("/mall/cart/list"),
+  addToCart: (productId: number, quantity: number) =>
+    http.post<void>(query("/mall/cart/add", { productId, quantity })),
+  updateCart: (id: number, quantity: number) =>
+    http.put<void>(query("/mall/cart/update", { id, quantity })),
+  deleteCartItem: (id: number) => http.del<void>(`/mall/cart/${id}`),
+  getMallAddresses: () => http.get<Contract.MallAddress[]>("/mall/address/list"),
+  addMallAddress: (address: Omit<Contract.MallAddress, "id">) =>
+    http.post<void>("/mall/address/save", address),
+  createMallOrder: (addressId: number) => http.post<void>(query("/mall/order/create", { addressId })),
+  payMallOrder: (id: number) => http.post<void>(`/mall/order/pay/${id}`),
+  getMallOrders: () => http.get<Contract.MallOrder[]>("/mall/order/my"),
+  getNews: (filters: Contract.NewsQuery) => http.post<Contract.NewsItem[]>("/news/query", filters),
+  getMySavedNews: (page: Contract.PageQuery = {}) => http.post<Contract.NewsSaveItem[]>("/news-save/queryUser", page),
+  toggleNewsSave: (newsId: number) => http.post<void>("/news-save/operation", { newsId }),
+  getMessageTypes: () => http.get<Contract.MessageType[]>("/message/types"),
+  getMessages: (filters: Contract.MessageQuery) => http.post<Contract.MessageItem[]>("/message/query", filters),
+  clearMessages: () => http.put<void>("/message/clearMessage"),
+  readNotification: (id: number) => http.post<void>(`/notification/read/${id}`),
+  readAllNotifications: () => http.post<void>("/notification/readAll"),
+  getUnreadCount: () => http.get<number>("/notification/unread"),
+  getWsTicket: () => http.get<Contract.WsTicket>("/ws/ticket"),
+  getDataAgentPresets: () => http.get<string[]>(`${agent}/presets`),
+  getDataAgentSessions: () => http.get<Contract.DataAgentSession[]>(`${agent}/sessions`),
+  getDataAgentMessages: (id: string) => http.get<Contract.DataAgentMessage[]>(`${session(id)}/messages`),
+  renameDataAgentSession: (id: string, title: string) => http.put<void>(query(`${session(id)}/rename`, { title })),
+  deleteDataAgentSession: (id: string) => http.del<void>(session(id)),
+  clearDataAgentSessions: () => http.del<void>(`${agent}/sessions`),
   /**
    * 体征：POST /user-health/queryUser（分页）。
    * 空数组就是「没有记录」——返回 []，由页面展示空态；只有请求失败才抛错。
@@ -249,9 +316,9 @@ export const healthApi = {
     return Promise.resolve(BUILTIN_PRESETS);
   },
 
-  /** 远程分诊引擎；失败时由 Vue 岛内本地规则兜底 */
+  /** 使用现有本地规则，服务端尚未提供分诊端点。 */
   evaluateTriage(req: TriageEvaluateRequest): Promise<TriageEvaluateResult> {
-    return http.post<TriageEvaluateResult>("/triage/evaluate", req);
+    return Promise.resolve(evaluateLocalTriage(req));
   },
 
   getFollowupTasks,
@@ -290,9 +357,32 @@ export const healthApi = {
     return Promise.resolve([]);
   },
 
-  /** 趋势聚合：后端无聚合端点，明确 reject，由调用方决定如何提示 */
-  getAnalytics(): Promise<Record<AnalyticsRange, AnalyticsRangeSnapshot>> {
-    return Promise.reject(new Error("分析聚合接口尚未接入"));
+  async getMetricTrends(days: number): Promise<Contract.MetricTrend[]> {
+    const size = 100;
+    const latestByMetric = new Map<string, { name: string; unit: string; days: Map<string, RawUserHealthRecord> }>();
+    const range = recentRange(days);
+    for (let current = 1; current <= 20; current++) {
+      const rows = await http.post<RawUserHealthRecord[]>("/user-health/queryUser", { ...range, current, size });
+      for (const row of rows) {
+        const { name, createTime } = row;
+        const date = createTime?.slice(0, 10);
+        if (!name || !date || row.value == null || !String(row.value).trim() || !Number.isFinite(Number(row.value))) continue;
+        const key = JSON.stringify([name, row.unit ?? ""]);
+        const metric = latestByMetric.get(key) ?? { name, unit: row.unit ?? "", days: new Map() };
+        const last = metric.days.get(date);
+        if (!last || String(last.createTime) < createTime!) metric.days.set(date, row);
+        latestByMetric.set(key, metric);
+      }
+      if (rows.length < size) {
+        return [...latestByMetric.values()].map(({ name, unit, days: daily }) => ({
+          name, unit,
+          points: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, row]) => ({
+            date, value: Number(row.value), status: isValueInRange(row.value!, row.valueRange) ? "normal" : "abnormal",
+          })),
+        }));
+      }
+    }
+    throw new Error("当前时间范围内记录过多，请缩短时间范围");
   },
 
   streamAiChat: streamChat,
@@ -428,7 +518,8 @@ export const healthApi = {
     form.append("file", wav, "recording.wav");
     return http.post<string>("/voice/asr", form);
   },
-} satisfies HealthApiAdapter & {
+} satisfies Omit<HealthApiAdapter, "getAnalytics"> & {
+  [key: string]: unknown;
   streamAiChat: typeof streamChat;
   login: (account: string, password: string) => Promise<{ role?: number }>;
   updateProfile: (payload: {

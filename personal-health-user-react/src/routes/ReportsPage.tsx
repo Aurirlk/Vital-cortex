@@ -17,11 +17,9 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <>
-      {reports.status === "mock" && (
-        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
-          下方报告为演示数据（后端没有报告列表接口），请勿作为真实检验结果。
-        </div>
-      )}
+      <p className="mb-4 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-slate-700">
+        支持上传解析和下载健康档案，历史解析记录暂不保存。
+      </p>
       <ReportsView
         reports={reports.data}
         onParsePdf={(file) => healthApi.parsePdf(file)}

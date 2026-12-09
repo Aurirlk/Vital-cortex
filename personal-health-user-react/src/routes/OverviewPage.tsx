@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { OverviewPage as OverviewView } from "../pages/OverviewPage";
 import { useHealthData } from "../context/HealthDataContext";
 import { useNavigateTab } from "../router";
@@ -36,6 +37,7 @@ export const OverviewPage: React.FC = () => {
         patientName={me.data?.userName ?? ""}
         onNavigate={onNavigate}
       />
+      <Link to="/quiz" className="mt-4 block rounded-2xl border bg-white p-4 font-medium text-sky-800">健康测评</Link>
     </>
   );
 };

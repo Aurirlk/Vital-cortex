@@ -4,13 +4,14 @@ import { VueIsland } from "../bridge/VueIsland";
 import { useHealthData } from "../context/HealthDataContext";
 import { healthApi } from "../services/healthApi";
 import { TAB_ROUTES } from "../router";
+import type { TriageEvaluateRequest } from "../services/apiContract";
 
 /**
  * AI 智诊页 —— Vue 3 + Element Plus 岛
  *
  * 宿主职责：
  *  1. 提供 presets（后端/内置）；
- *  2. 提供 evaluate 回调（远程分诊引擎 → 失败时由岛内本地规则兜底）；
+ *  2. 提供本地规则评估回调；
  *  3. 提供 speak 回调（后端 TTS，失败时岛内退浏览器 SpeechSynthesis）；
  *  4. 接收 triage:result / triage:viewReport 事件。
  */
@@ -19,24 +20,7 @@ export const TriagePage: React.FC = () => {
   const navigate = useNavigate();
 
   const evaluate = useCallback(
-    async (args: {
-      presetId: string;
-      cards: Array<{
-        id: string;
-        shortLabel: string;
-        question: string;
-        severityHint: string;
-        answer: string;
-      }>;
-      freeText: string;
-    }) => {
-      // 抛出异常时，Vue 岛会自动回落到本地规则，保证功能不断线
-      return healthApi.evaluateTriage({
-        presetId: args.presetId,
-        cards: args.cards as never,
-        freeText: args.freeText,
-      });
-    },
+    (request: TriageEvaluateRequest) => healthApi.evaluateTriage(request),
     []
   );
 
@@ -69,9 +53,9 @@ export const TriagePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">AI 智诊</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">分诊辅助</h1>
         <p className="mt-1 text-sm text-slate-500">
-          选择您的恢复阶段，跟随语音逐项确认，30 秒完成一次结构化排查。
+          选择恢复阶段后逐项确认。本地规则评估仅供参考，不构成诊断。
         </p>
       </header>
 

@@ -8,6 +8,74 @@
 
 export type NavTab = "overview" | "consult" | "chat" | "analytics" | "followup" | "reports";
 
+export interface Department { id: number; name: string; }
+export interface Doctor { id: number; name: string; title?: string; }
+export interface DoctorSchedule {
+  id: number; doctorId: number; scheduleDate: string; timeSlot: string;
+  maxPatients: number; bookedCount: number; status: number;
+}
+export interface AppointmentItem {
+  id: number; status: number; doctorName: string; doctorTitle?: string; departmentName?: string;
+  appointmentDate?: string; scheduleDate?: string; timeSlot: string; timeSlotName?: string;
+  serialNumber?: number; symptomDescription?: string; cancelReason?: string;
+}
+export interface QuizExam {
+  id: number; title: string; description?: string; durationMinutes: number; totalScore: number;
+}
+export interface QuizQuestionVO {
+  id: number; questionType: number; title: string; options?: string | null; score?: number;
+}
+export interface QuizRecord {
+  id: number; examId: number; status: number; score?: number; totalScore?: number;
+  correctCount?: number; questionCount?: number;
+}
+export interface QuizAnswerInput { questionId: number; answer: string; }
+export interface MallCategory { id: number; name: string; }
+export interface MallProduct {
+  id: number; name: string; price: number; cover?: string; description?: string; stock?: number;
+}
+export interface MallQuery {
+  categoryId?: number; productType?: string; keyword?: string; minPrice?: number; maxPrice?: number;
+}
+export interface CartItem {
+  id: number; productId: number; productName: string; productPrice: number | string;
+  productCover?: string; quantity: number; stock?: number;
+}
+export interface MallOrder {
+  id: number; orderNo?: string; totalAmount?: number | string; status: number;
+  items?: Array<{ id: number; productName?: string; quantity: number }>;
+}
+export interface MallAddress {
+  id: number; receiverName: string; receiverPhone: string;
+  province: string; city: string; district: string; detailAddress: string;
+}
+export interface PageQuery { current?: number; size?: number; startTime?: string; endTime?: string; }
+export interface NewsItem {
+  id: number; title?: string; name?: string; content?: string; summary?: string; cover?: string;
+  tagName?: string; createTime?: string; publishedAt?: string;
+}
+export interface NewsSaveItem extends NewsItem { newsId: number; newsCreateTime?: string; }
+export interface NewsQuery extends PageQuery { name?: string; tagId?: number; }
+export interface MessageType { type: number; detail: string; }
+export interface MessageQuery extends PageQuery { messageType?: number; content?: string; isRead?: boolean; }
+export interface MessageItem {
+  id: number; title?: string; content?: string; evaluationsContent?: string;
+  isRead?: boolean; linkUrl?: string; createTime?: string;
+}
+export interface WsEvent { type?: string; [field: string]: unknown; }
+export interface WsTicket { ticket: string; expiresIn: number; }
+export interface DataAgentStep {
+  order: number; step: string; title: string; status: "RUNNING" | "SUCCESS" | "FAILED"; summary?: string;
+}
+export interface DataAgentResult {
+  success: boolean; answer?: string; message?: string; sessionId?: string; report?: unknown;
+  rows?: Record<string, unknown>[]; sql?: string; rowCount?: number;
+}
+export interface DataAgentSession { id: number | string; title?: string; }
+export interface DataAgentMessage { id: number | string; role: string; content: string; }
+export interface TrendPoint { date: string; value: number; status: "normal" | "abnormal"; }
+export interface MetricTrend { name: string; unit: string; points: TrendPoint[]; }
+
 export type RiskLevel = "green" | "yellow" | "red" | "unknown";
 
 export type CardAnswer = "yes" | "no" | "unmeasured" | "unclear";

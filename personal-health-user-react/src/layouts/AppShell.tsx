@@ -24,12 +24,14 @@ export const ShellContext = createContext<{
   pendingCount: number;
   patientName: string;
   userAccount: string;
-}>({ pendingCount: 0, patientName: "", userAccount: "" });
+  unread?: number;
+  signedIn: boolean;
+}>({ pendingCount: 0, patientName: "", userAccount: "", signedIn: false });
 export const useShellMeta = () => useContext(ShellContext);
 
 const NAV_ITEMS = [
   { to: "/overview", label: "健康总览", icon: Activity },
-  { to: "/triage", label: "AI 智诊", icon: Sparkles },
+  { to: "/triage", label: "分诊辅助", icon: Sparkles },
   { to: "/analytics", label: "评估报告", icon: BarChart3 },
   { to: "/followup", label: "随访计划", icon: CalendarCheck2 },
   { to: "/reports", label: "检验报告", icon: FileHeart },
@@ -38,7 +40,7 @@ const NAV_ITEMS = [
 
 export const AppShell: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
-  const { pendingCount, patientName, userAccount } = useShellMeta();
+  const { pendingCount, patientName, userAccount, signedIn, unread } = useShellMeta();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -103,24 +105,20 @@ export const AppShell: React.FC<{ children?: React.ReactNode }> = ({ children })
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <NavLink
-              to="/profile"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/90 py-1.5 pl-1.5 pr-4 shadow-sm transition hover:border-sky-300"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-sky-100 to-cyan-100 text-sky-700">
-                <UserRound className="h-[18px] w-[18px]" />
-              </span>
-              <span className="hidden leading-tight sm:block">
-                <span className="block text-[13px] font-semibold text-slate-800">
-                  {patientName || "未登录"}
-                </span>
-                {userAccount && (
-                  <span className="block text-[10px] text-slate-400">{userAccount}</span>
-                )}
-              </span>
-            </NavLink>
-          </div>
+          <details className="relative shrink-0" key={location.pathname}>
+            <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/90 p-1.5 sm:pr-4" aria-label="账户菜单">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 text-sky-700"><UserRound className="h-[18px] w-[18px]" /></span>
+              <span className="hidden text-[13px] font-semibold text-slate-800 sm:block">{patientName || (signedIn ? userAccount || "我的账户" : "未登录")}</span>
+              {!!unread && <span aria-label={`${unread} 条未读消息`} className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-rose-600" />}
+            </summary>
+            <div className="absolute right-0 z-10 mt-2 min-w-36 space-y-2 rounded-xl border bg-white p-3 text-sm shadow">
+              <NavLink className="block text-sky-800" to={signedIn ? "/profile" : "/login"}>{signedIn ? "个人中心" : "登录"}</NavLink>
+              {signedIn && <>
+                <NavLink className="block" to="/messages">消息 {!!unread && <span className="text-rose-700">（{unread}）</span>}</NavLink>
+                <NavLink className="block" to="/saved">我的收藏</NavLink>
+              </>}
+            </div>
+          </details>
         </div>
       </header>
 

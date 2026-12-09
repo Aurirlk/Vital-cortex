@@ -1,6 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import * as echarts from "echarts";
+import * as echarts from "echarts/core";
+import { BarChart, LineChart, PieChart } from "echarts/charts";
+import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
+
+echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 interface EChartCardProps {
   option: EChartsOption;
@@ -25,6 +30,8 @@ export const EChartCard: React.FC<EChartCardProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   const rafRef = useRef<number | null>(null);
+  const latestOption = useRef(option);
+  latestOption.current = option;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -40,6 +47,7 @@ export const EChartCard: React.FC<EChartCardProps> = ({
         useDirtyRect: true, // 只重绘脏矩形，帧成本随面积下降
       });
       chartRef.current = instance;
+      instance.setOption(latestOption.current, { notMerge: true, lazyUpdate: true });
       observer = new ResizeObserver(() => instance.resize());
       observer.observe(el);
     };

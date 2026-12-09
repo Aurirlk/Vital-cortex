@@ -399,7 +399,8 @@ describe("S. 契约快照与降级", () => {
     expect(presets[0].cards.length).toBeGreaterThan(0);
   });
 
-  it("S-02 分析聚合缺口明确 reject", async () => {
-    await expect(healthApi.getAnalytics()).rejects.toThrow();
+  it("S-02 趋势明细请求失败时透传错误", async () => {
+    enqueue({ body: { code: 500, msg: "读取失败" } });
+    await expect(healthApi.getMetricTrends(7)).rejects.toThrow("读取失败");
   });
 });
