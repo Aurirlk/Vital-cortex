@@ -112,3 +112,11 @@ personal-heath-view/.selfcheck/
 personal-heath-view/
 # WorkBuddy 任务注册表（工具运行时数据，不属于项目源码）
 .box-agent/
+
+# ---- 2026-12-09 补充：TS 改造早期骨架的中间态文件 ----
+# 这 4 个文件零引用、不进构建产物（已被 routes/ 与 layouts/ 下的正式实现取代），
+# 磁盘副本保留仅供对照，main 不再跟踪。
+personal-health-user-react/src/pages/AiConsultPage.tsx
+personal-health-user-react/src/pages/ChatReactPage.tsx
+personal-health-user-react/src/pages/AnalyticsPage.tsx
+personal-health-user-react/src/components/AppShell.tsx
